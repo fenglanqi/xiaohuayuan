@@ -1955,6 +1955,13 @@
             </div>
             <div class="set-row set-switch-row">
               <div class="grow">
+                <h3 data-i18n="setDefeatCg">🎬 战败 CG</h3>
+                <p data-i18n="setDefeatCgDesc">默认关闭。大波守住后，植物娘庆祝完直接选卡进入下一波；开启后会在庆祝后播放 15 秒困尸娘战败 CG（可跳过）。开关会记住。</p>
+              </div>
+              <button class="icon-btn auto-btn" id="defeatCgBtn" type="button" role="switch" aria-checked="false"><span class="switch" aria-hidden="true"></span><span class="auto-state" id="defeatCgState">关</span></button>
+            </div>
+            <div class="set-row set-switch-row">
+              <div class="grow">
                 <h3 data-i18n="setTestMode">🧪 测试模式</h3>
                 <p data-i18n="setTestModeDesc">开启后冬日章 12 关全部解锁、可任意选关，关卡内全阵容（含冬季新角色）可选。星级照常保存；关闭后恢复正常解锁进度。关卡地图里也能开关。</p>
               </div>
@@ -2006,7 +2013,7 @@
          autosave or starting a new game never wipes them. */
       var SETTINGS_KEY = "shouye-settings-v1";
       var RECORD_KEY = "shouye-endless-record-v1";
-      var settings = { lang: "zh", volume: 0.8, muted: false, fxMode: "auto", autoCollect: true, speed: 1, nightEvents: true, hints: true, testMode: false };
+      var settings = { lang: "zh", volume: 0.8, muted: false, fxMode: "auto", autoCollect: true, speed: 1, nightEvents: true, hints: true, testMode: false, defeatCg: false };
       var endlessRecord = 0;
       var endlessRecordAtRunStart = 0;
       var endlessRecordBrokenShown = false;
@@ -2026,6 +2033,9 @@
               settings.nightEvents = d.nightEvents !== false;
               settings.hints = d.hints !== false;
               settings.testMode = !!d.testMode;
+              /* defeat CG is opt-in: only an explicit true from the
+                 settings switch enables it; old saves default to off */
+              settings.defeatCg = d.defeatCg === true;
             }
           }
           var rec = parseInt(localStorage.getItem(RECORD_KEY), 10);
@@ -2047,6 +2057,7 @@
       var nightEvents = settings.nightEvents;
       var hintsOn = settings.hints; /* off = only critical warnings (event preview, boss cast) */
       var testMode = settings.testMode; /* free level select + full roster in levels */
+      var defeatCgOn = settings.defeatCg; /* opt-in only, default off */
       var fxRate = 1; /* particle/audio spawn throttle, 0.5 while 2x battle runs */
 
       var I18N = {
@@ -2083,7 +2094,7 @@
         speedTitle: "点我切换 1× / 2× 速度（庆祝和战败 CG 保持原速）",
         saveAria: "存档或读取进度", saveBtnTitle: "进度会自动保存在这个浏览器里；点这里还能生成存档码或存档文件备份",
         dexAria: "打开图鉴", pauseAria: "暂停或继续", soundAria: "声音开关",
-        settingsAria: "打开设置：语言、音量、特效、自动收集、夜间事件、提示、测试模式",
+        settingsAria: "打开设置：语言、音量、特效、自动收集、夜间事件、提示、战败 CG、测试模式",
         restartAria: "重新开始", fsAria: "全屏并横屏游玩",
         fsTitle: "点我全屏并锁横屏；不支持的浏览器请把手机横过来",
         seasonLabel: "👗 季节换装", dreamLabel: "💭 梦境模式",
@@ -2091,6 +2102,7 @@
         canvasAria: "守夜小花园游戏画面",
         intermissionTitle: "大波守住啦！",
         intermissionCopy: "先补种调整，准备好再出发。点击后庆祝 15 秒、播放战败 CG，然后选卡换阵容迎下一大波。",
+        intermissionCopyNoCg: "先补种调整，准备好再出发。点击后庆祝 15 秒，然后选卡换阵容迎下一大波。",
         nextWave: "下一波 ▶",
         startTitle: "月光保卫战",
         startFull: "天上掉下来的<b>大月光</b>会<b>自动收集</b>（⚙️ 设置里可关），开局和每一大波结束后先<b>选最多 8 张卡</b>进顶部卡槽（<b>送睡枕头</b>单独一槽不占数），再选一张卡点床面种下——选卡后床面会<b>高亮她的范围</b>，按住拖动预览、松手种下。一共 <b>8 列</b>格子慢慢布置，暂停菜单里能换<b>四季服饰和床面</b>（凉席、榻榻米、大棉被），⏩ 能切 <b>2 倍速</b>。<br />默认是<b>🏆 5 大波通关</b>：守住 5 大波就胜利结算；也可以选<b>♾️ 无限模式</b>一直守下去，每打完一大波<b>小屋血量 +3♥</b>（可以叠超过初始的 3 颗心），还能<b>强化一种植物娘</b>（攻击力 / 攻击频率 / 血量，一次性的植物娘还能加<b>复活</b>，触发后再生效一次）。暂停菜单里随时能切换模式。<br /><b>月光花姬</b>产月光，<b>豌豆炮姬 / 双豆炮姬 / 冰豆炮姬 / 夜灯姬 / 蒲公英姬</b>负责输出（蒲公英的梦话泡泡会溅射），<b>含羞草姬</b>害羞地把靠近的人拍飞，<b>薰衣草姬</b>香气催眠减速，<b>棉被姬</b>给邻居回血，<b>南瓜盾姬</b>扛线，<b>土豆闹钟姬</b>便宜埋伏，<b>大嘴花姬</b>抱抱哄睡，<b>樱桃姬</b>枕头大战救场。种错了别铲——用<b>送睡枕头</b>让她下场睡觉，还退一半月光。小心新来的<b>抱枕盾娘</b>（枕头能挡伤害）和<b>梦话娘</b>（说梦话会把植物少女说困）。点已种下的植物娘也能看她的范围。<br />困尸娘们被打疼了会惊呼、脸红到耳朵、捂脸掉眼泪，衣服也会越打越破，打着打着还会掉一只鞋，撑不住了就哭着跑回去睡觉，不会真的受伤。暂停菜单里还能切换<b>梦境模式</b>：🌑<b>噩梦</b>里她们跑得更快、哄睡分 ×1.5；💗<b>春梦</b>只是心跳加速的暗示——梦里牵手、脸红到耳朵、满屏小爱心，她们害羞得走得慢，植物少女也心不在焉射得稍慢。别让她们梦游爬进左边的枕头堡垒！",
@@ -2121,7 +2133,7 @@
         saveGen: "💾 生成并复制存档码", saveLoad: "▶ 读取上面的存档码",
         saveDownload: "⬇ 下载存档文件", saveFromFile: "📂 从文件读取",
         saveNote: "自动存档只存在<b>当前浏览器、当前链接</b>下：清浏览器数据、换浏览器或换链接都会没有，重要进度请再用存档码备份一份。存档包含模式、波次、月光、哄睡分、小屋血量、场上植物娘和困尸娘、无限模式强化、季节换装和梦境模式；语言、音量等设置和无限最高纪录单独保存，不随存档走。在庆祝或战败 CG 期间存档，读档会回到「待出发」，点「下一波」重新庆祝。在电脑上按 Ctrl+S 也能打开存档面板。",
-        tips: "<b>玩法：</b>默认<b>🏆 通关模式</b>一共 <b>5 大波</b>，守住就胜利结算；暂停菜单里可切<b>♾️ 无限模式</b>一直守下去，每打完一大波<b>小屋血量 +3♥</b>（可叠加，左下角小屋血量显示 ♥×总数），还能<b>强化一种植物娘</b>（攻击力 / 攻击频率 / 血量，一次性的植物娘可选<b>复活</b>再触发一次，强化可叠加），无限模式的<b>最高大波纪录</b>会记在本地。波次是 <b>4 小波 → 1 大波（出怪 1.5 倍）</b>。大波结束后不会自动开下一轮，先补种调整，再手动点<b>「下一波」</b>：前 <b>15 秒</b>植物少女击掌、转圈、聊天庆祝，后 <b>15 秒</b>全屏轮流播放困尸娘战败 CG（共 7 张轮换，可跳过），然后<b>选卡换阵容</b>（最多 8 张，枕头单独槽；无尽模式先强化再选卡）进入下一轮小波。等待、庆祝和 CG 期间都不会出怪，⏩ <b>2 倍速</b>只加速战斗、庆祝和 CG 保持原速。选卡后床面会<b>按格子高亮她的范围</b>（和背景格子严密对齐，不同类型不同颜色），按住拖动预览、松手种下；点已种下的植物娘也能看她的范围。开局先种两位月光花姬，再补豌豆炮姬；薰衣草姬放在中排，香气能让一整段路的少女犯困减速；棉被姬贴着南瓜盾姬放，边扛边回血。夜灯姬的星光能穿透四个人，蒲公英姬的梦话泡泡会溅射，含羞草姬能把近身的人拍飞。一次性的<b>冬瓜姬</b>会跳起来压扁最近的人，<b>安眠菇姬</b>喷孢子让一片人站着睡着；解场靠<b>辣椒姬</b>辣穿整行、<b>雪莲姬</b>冻住全场。小心戴睡帽的少女——她会唱摇篮曲给同伴回血，优先处理；眼罩少女不怕冰冻，芭蕾少女会转圈后突然加速，抱熊少女特别能扛；第 2 大波起抱枕盾娘会抱着枕头挡伤害，第 3 大波起梦话娘会把植物少女说困。暂停菜单里的<b>季节换装</b>是一个按钮，显示当前季节，点一下按春→夏→秋→冬循环，服饰和床面一起换：🌸春装薄睡衣配白袜子、格子床单，🍉夏装按每位身形裁剪的长 T 恤光脚丫、铺凉席，🍂秋装格子睡衣配拖鞋、榻榻米，❄️冬装大厚睡衣裹围巾棉拖、盖大棉被——衣服、鞋袜、围巾都按每个人的肩宽腰线和脚的位置量体做的，后脚踮着蹬地，打着打着还会掉一只鞋哦。<b>梦境模式</b>也能随时切：🌙安稳梦照常守夜；🌑<b>噩梦</b>床单压暗、紫雾爬行，她们发抖着跑快 18%，但哄睡分 ×1.5；💗<b>春梦</b>暖粉柔光、爱心飘飘，只是梦里牵手、心跳加速的暗示——她们脸红害羞走慢 12%，植物少女也心不在焉，射速慢一成。电脑可用数字键 <b>1–9、0、Q、E、R、F、G、T、Y、W</b> 选卡、<b>方向键</b>移动预览格、<b>回车</b>种下、<b>Esc</b> 取消、<b>空格</b>暂停、<b>X</b> 切速度、<b>M</b> 静音、<b>C</b> 换装、<b>V</b> 切梦；手机点暂停菜单里的 <b>⛶ 横屏</b>（或直接把手机横过来），顶部一条卡槽、床面占满画面，一屏显示不用上下划。谁的数值记不清了，点暂停菜单里的 <b>📖 图鉴</b> 随时查，查的时候游戏会自动暂停。⚙️ <b>设置</b>里能切<b>语言（简体中文 / English / 日本語）</b>、调<b>音量</b>、选<b>特效档位</b>和<b>自动收集月光</b>开关（默认开，月光会自己飞进计数器），都会记住。<b>怕退出丢进度</b>不用怕：进度会<b>自动保存在这个浏览器里</b>，下次打开点「▶ 继续守夜」就接着守；换设备或换链接时，再在暂停菜单里点 <b>💾 存档</b> 生成存档码带走（自动存档只在当前浏览器当前链接下，清浏览器数据会没有）。",
+        tips: "<b>玩法：</b>默认<b>🏆 通关模式</b>一共 <b>5 大波</b>，守住就胜利结算；暂停菜单里可切<b>♾️ 无限模式</b>一直守下去，每打完一大波<b>小屋血量 +3♥</b>（可叠加，左下角小屋血量显示 ♥×总数），还能<b>强化一种植物娘</b>（攻击力 / 攻击频率 / 血量，一次性的植物娘可选<b>复活</b>再触发一次，强化可叠加），无限模式的<b>最高大波纪录</b>会记在本地。波次是 <b>4 小波 → 1 大波（出怪 1.5 倍）</b>。大波结束后不会自动开下一轮，先补种调整，再手动点<b>「下一波」</b>：前 <b>15 秒</b>植物少女击掌、转圈、聊天庆祝，后<b>选卡换阵容</b>（困尸娘战败 CG 默认关闭，在 ⚙️ 设置里开启后，庆祝后会先全屏播放 15 秒 CG，共 7 张轮换、可跳过，再选卡）（最多 8 张，枕头单独槽；无尽模式先强化再选卡）进入下一轮小波。等待、庆祝和 CG 期间都不会出怪，⏩ <b>2 倍速</b>只加速战斗、庆祝和 CG 保持原速。选卡后床面会<b>按格子高亮她的范围</b>（和背景格子严密对齐，不同类型不同颜色），按住拖动预览、松手种下；点已种下的植物娘也能看她的范围。开局先种两位月光花姬，再补豌豆炮姬；薰衣草姬放在中排，香气能让一整段路的少女犯困减速；棉被姬贴着南瓜盾姬放，边扛边回血。夜灯姬的星光能穿透四个人，蒲公英姬的梦话泡泡会溅射，含羞草姬能把近身的人拍飞。一次性的<b>冬瓜姬</b>会跳起来压扁最近的人，<b>安眠菇姬</b>喷孢子让一片人站着睡着；解场靠<b>辣椒姬</b>辣穿整行、<b>雪莲姬</b>冻住全场。小心戴睡帽的少女——她会唱摇篮曲给同伴回血，优先处理；眼罩少女不怕冰冻，芭蕾少女会转圈后突然加速，抱熊少女特别能扛；第 2 大波起抱枕盾娘会抱着枕头挡伤害，第 3 大波起梦话娘会把植物少女说困。暂停菜单里的<b>季节换装</b>是一个按钮，显示当前季节，点一下按春→夏→秋→冬循环，服饰和床面一起换：🌸春装薄睡衣配白袜子、格子床单，🍉夏装按每位身形裁剪的长 T 恤光脚丫、铺凉席，🍂秋装格子睡衣配拖鞋、榻榻米，❄️冬装大厚睡衣裹围巾棉拖、盖大棉被——衣服、鞋袜、围巾都按每个人的肩宽腰线和脚的位置量体做的，后脚踮着蹬地，打着打着还会掉一只鞋哦。<b>梦境模式</b>也能随时切：🌙安稳梦照常守夜；🌑<b>噩梦</b>床单压暗、紫雾爬行，她们发抖着跑快 18%，但哄睡分 ×1.5；💗<b>春梦</b>暖粉柔光、爱心飘飘，只是梦里牵手、心跳加速的暗示——她们脸红害羞走慢 12%，植物少女也心不在焉，射速慢一成。电脑可用数字键 <b>1–9、0、Q、E、R、F、G、T、Y、W</b> 选卡、<b>方向键</b>移动预览格、<b>回车</b>种下、<b>Esc</b> 取消、<b>空格</b>暂停、<b>X</b> 切速度、<b>M</b> 静音、<b>C</b> 换装、<b>V</b> 切梦；手机点暂停菜单里的 <b>⛶ 横屏</b>（或直接把手机横过来），顶部一条卡槽、床面占满画面，一屏显示不用上下划。谁的数值记不清了，点暂停菜单里的 <b>📖 图鉴</b> 随时查，查的时候游戏会自动暂停。⚙️ <b>设置</b>里能切<b>语言（简体中文 / English / 日本語）</b>、调<b>音量</b>、选<b>特效档位</b>和<b>自动收集月光</b>开关（默认开，月光会自己飞进计数器），都会记住。<b>怕退出丢进度</b>不用怕：进度会<b>自动保存在这个浏览器里</b>，下次打开点「▶ 继续守夜」就接着守；换设备或换链接时，再在暂停菜单里点 <b>💾 存档</b> 生成存档码带走（自动存档只在当前浏览器当前链接下，清浏览器数据会没有）。",
         confirmTitle: "开始新游戏？", confirmNew: "开始新游戏，覆盖自动存档", confirmCancel: "取消",
         confirmSummary: "已有自动存档：<b>{summary}</b>。<br />开始新游戏会覆盖它，确定吗？（无限最高纪录和设置不会被清掉）",
         settingsTitle: "设置", settingsSub: "打开面板时游戏会自动暂停，设置会自动记住",
@@ -2139,6 +2151,8 @@
         setNightEventsDesc: "第 2 大波起，每大波约一半概率随机发生一次：植物娘打瞌睡、梦游换道、梦话合唱（负面为主），偶尔有流星月光雨、集体打哈欠喘口气。横幅预告 2 秒后生效，图鉴规则页有详情。关掉就安安静静守夜。",
         setHints: "💬 提示",
         setHintsDesc: "关掉后非关键提示（小横幅、范围条、气泡台词）全部隐藏，视野最干净；事件预告、Boss 读条打断、阶段切换等关键警告保留为贴边细条。",
+        setDefeatCg: "🎬 战败 CG",
+        setDefeatCgDesc: "默认关闭。大波守住后，植物娘庆祝完直接选卡进入下一波；开启后会在庆祝后播放 15 秒困尸娘战败 CG（可跳过）。开关会记住。",
         setTestMode: "🧪 测试模式",
         setTestModeDesc: "开启后冬日章 12 关全部解锁、可任意选关，关卡内全阵容（含冬季新角色）可选。星级照常保存；关闭后恢复正常解锁进度。关卡地图里也能开关。",
         evPreview: "🌙 夜间事件",
@@ -2162,6 +2176,7 @@
         modeAnnounceNormal: "🏆 通关模式：守住 {n} 大波就胜利",
         heartsTitle: "小屋血量 {n}♥",
         phasePill: "🌸 植物娘庆祝 · {s}s · 随后播放战败 CG",
+        phasePillNoCg: "🌸 植物娘庆祝 · {s}s · 随后选卡换阵容",
         bannerWaveClear: "大波守住啦！", bannerWaveClearEndless: "大波守住啦！小屋 +{n}♥",
         bannerVictory: "🏆 胜利！", bannerCelebrate: "植物娘庆祝时间！",
         bannerNextRound: "第 {wave} 大波 · 小波 1/4",
@@ -2301,7 +2316,7 @@
         speedTitle: "Tap to switch 1× / 2× speed (celebration and defeat CG stay at normal speed)",
         saveAria: "Save or load progress", saveBtnTitle: "Progress auto-saves in this browser; tap here for a save code or file backup",
         dexAria: "Open the dex", pauseAria: "Pause or resume", soundAria: "Sound on/off",
-        settingsAria: "Open settings: language, volume, effects, auto-collect, night events, test mode",
+        settingsAria: "Open settings: language, volume, effects, auto-collect, night events, hints, defeat CG, test mode",
         restartAria: "Restart", fsAria: "Fullscreen landscape play",
         fsTitle: "Tap for fullscreen + landscape lock; if unsupported, turn your phone sideways",
         seasonLabel: "👗 Seasons", dreamLabel: "💭 Dreams",
@@ -2309,6 +2324,7 @@
         canvasAria: "Night Watch Garden game screen",
         intermissionTitle: "Big wave held!",
         intermissionCopy: "Replant first, then head out when ready: 15s celebration, defeat CG, then pick cards for the next big wave.",
+        intermissionCopyNoCg: "Replant first, then head out when ready: 15s celebration, then pick cards for the next big wave.",
         nextWave: "Next wave ▶",
         startTitle: "Moonlight Defense",
         startFull: "Falling <b>big moonlight</b> is <b>auto-collected</b> (turn it off in ⚙️ Settings). At the start and after each big wave, <b>pick up to 8 cards</b> for the top slots (the <b>Sleep Pillow</b> has its own slot), then pick a card and tap the bed to plant — picking a card <b>highlights her range</b> on the bedsheet; hold and drag to preview, release to plant. There are <b>8 columns</b> to build on, the pause menu swaps <b>seasonal outfits and bedding</b> (bamboo mat, tatami, big quilt), and ⏩ toggles <b>2× speed</b>.<br />Default is <b>🏆 Clear 5 big waves</b>: hold all 5 to win. Or pick <b>♾️ Endless</b> and keep going — each big wave grants <b>+3 cottage hearts</b> (they stack past the starting 3) and lets you <b>strengthen one plant girl type</b> (attack / rate / HP, and one-time girls can gain <b>revive</b> to trigger once more). Switch modes anytime from the pause menu.<br /><b>Moonbloom</b> makes moonlight; <b>Pea Blaster / Twin Pea / Ice Pea / Night Lamp / Dandelion</b> deal damage (Dandelion bubbles splash); <b>Mimosa</b> shyly slaps girls away, <b>Lavender</b> scent slows them, <b>Quiltie</b> heals neighbors, <b>Pumpkin Guard</b> tanks, <b>Alarm Potato</b> is a cheap ambush, <b>Chomper</b> hugs girls back to sleep, and <b>Cherry</b> saves the day with a pillow fight. Planted wrong? Use the <b>Sleep Pillow</b> to send her off to bed and refund half. Beware the <b>Pillow-Shield Girl</b> (her pillow blocks damage) and the <b>Sleeptalk Girl</b> (her mumbling makes plant girls drowsy). Tap a planted girl to see her range.<br />Hurt girls squeak, blush to their ears, cover their faces and cry; their clothes tear and a shoe flies off, and when they can't take more they run home crying to sleep — nobody really gets hurt. The pause menu also switches <b>dream modes</b>: in a 🌑<b>nightmare</b> they run faster but score ×1.5; a 💗<b>sweet dream</b> is only a racing-heart hint — hand-holding in the dream, blushing ears, floating hearts — they shyly slow down and plant girls shoot a little slower too. Don't let them sleepwalk into the pillow fort on the left!",
@@ -2339,7 +2355,7 @@
         saveGen: "💾 Generate & copy code", saveLoad: "▶ Load the code above",
         saveDownload: "⬇ Download save file", saveFromFile: "📂 Load from file",
         saveNote: "The autosave lives only in <b>this browser under this link</b>: clearing browser data, switching browsers or links loses it, so keep a save-code backup of important progress. Saves include mode, wave, moonlight, score, cottage hearts, plant and sleepy girls on the bed, endless strengthenings, season and dream; language, volume and other settings plus the endless record are stored separately and don't travel with saves. Saving during the celebration or defeat CG reloads at “ready to go” — tap “Next wave” to replay them. On desktop, Ctrl+S also opens this panel.",
-        tips: "<b>How to play:</b> Default <b>🏆 Clear mode</b> is <b>5 big waves</b> — hold them all to win. The pause menu switches to <b>♾️ Endless</b>: keep guarding forever, gaining <b>+3 cottage hearts</b> per big wave (they stack; cottage hearts at bottom-left show ♥×total) and <b>strengthening one plant girl type</b> (attack / rate / HP; one-time girls can pick <b>revive</b> to trigger once more; strengthenings stack). Your endless <b>best big wave</b> is recorded locally. Each round is <b>4 small waves → 1 big wave (1.5× spawns)</b>. After a big wave the game waits — replant, then tap <b>“Next wave”</b>: plant girls high-five, twirl and chat for <b>15s</b>, then a fullscreen <b>15s</b> defeat CG rotates through 7 illustrations (skippable), then you <b>pick cards</b> (up to 8, pillow in its own slot; Endless strengthens first) and the next round begins. No spawns during waiting, celebration or CG, and ⏩ <b>2× speed</b> only speeds up battle — celebration and CG stay at normal speed. Picking a card <b>highlights her range by grid cells</b> on the bedsheet (aligned with the background grid, color-coded by type); hold and drag to preview, release to plant. Tap a planted girl to see her range. Open with two Moonblooms, then Pea Blasters; Lavender in the middle rows scents a whole stretch drowsy; Quiltie next to Pumpkin Guard tanks and heals. Night Lamp pierces four girls, Dandelion bubbles splash, Mimosa slaps close girls away. One-time <b>Winter Melon</b> leaps and squashes the nearest girl, <b>Sleepy Shroom</b> puffs spores that put a group to sleep standing up; clear lanes with <b>Chili</b> (whole row) and <b>Snow Lotus</b> (whole bed). Watch the nightcap girl — her lullaby heals friends, so focus her first; the eye-mask girl resists freezing, the ballet girl suddenly dashes after twirling, and the bear-hug girl is very tanky. From big wave 2 the Pillow-Shield Girl blocks damage with her pillow; from big wave 3 the Sleeptalk Girl talks plant girls drowsy. The <b>season button</b> shows the current season and cycles spring→summer→autumn→winter, changing outfits and bedding together: 🌸 spring light pajamas with white socks on a plaid sheet, 🍉 summer long T-shirts tailored to each girl, bare feet, on a bamboo mat, 🍂 autumn plaid pajamas and slippers on tatami, ❄️ winter thick pajamas, scarves and cotton slippers under a big quilt — clothes, shoes and scarves are fitted to each girl's shoulders, waist and feet, back foot tiptoed, and a shoe may fly off mid-fight. <b>Dream modes</b> switch anytime: 🌙 calm is normal; 🌑 <b>nightmare</b> darkens the sheet with crawling purple mist — girls tremble and run 18% faster but score ×1.5; 💗 <b>sweet dream</b> is warm pink light and floating hearts, only a racing-heart hint — hand-holding in the dream, blushing ears, shy lines, nothing explicit. They slow 12% from shyness and plant girls shoot about a tenth slower. On desktop: <b>1–9, 0, Q, E, R, F, G, T, Y, W</b> pick cards, <b>arrow keys</b> move the preview cell, <b>Enter</b> plants, <b>Esc</b> cancels, <b>Space</b> pauses, <b>X</b> toggles speed, <b>M</b> mutes, <b>C</b> changes season, <b>V</b> changes dream. On phones tap <b>⛶ Landscape</b> in the pause menu (or just turn the phone): one slim card strip on top, the bed fills the screen. Forgot someone's stats? Tap <b>📖 Dex</b> in the pause menu — the game auto-pauses. ⚙️ <b>Settings</b> switches <b>language (简体中文 / English / 日本語）</b>, <b>volume</b>, <b>effects tier</b> and <b>auto-collect</b> (on by default; moonlight flies into the counter by itself) — all remembered. <b>Scared of losing progress?</b> It <b>auto-saves in this browser</b>; tap “▶ Continue” next visit. To move devices or links, use <b>💾 Save</b> in the pause menu for a save code (the autosave only exists in this browser under this link and vanishes if browser data is cleared).",
+        tips: "<b>How to play:</b> Default <b>🏆 Clear mode</b> is <b>5 big waves</b> — hold them all to win. The pause menu switches to <b>♾️ Endless</b>: keep guarding forever, gaining <b>+3 cottage hearts</b> per big wave (they stack; cottage hearts at bottom-left show ♥×total) and <b>strengthening one plant girl type</b> (attack / rate / HP; one-time girls can pick <b>revive</b> to trigger once more; strengthenings stack). Your endless <b>best big wave</b> is recorded locally. Each round is <b>4 small waves → 1 big wave (1.5× spawns)</b>. After a big wave the game waits — replant, then tap <b>“Next wave”</b>: plant girls high-five, twirl and chat for <b>15s</b>, then you <b>pick cards</b> (the sleepy-girl defeat CG is off by default; enable it in ⚙️ Settings to play the fullscreen 15s CG — 7 illustrations rotating, skippable — between celebration and card pick) (up to 8, pillow in its own slot; Endless strengthens first) and the next round begins. No spawns during waiting, celebration or CG, and ⏩ <b>2× speed</b> only speeds up battle — celebration and CG stay at normal speed. Picking a card <b>highlights her range by grid cells</b> on the bedsheet (aligned with the background grid, color-coded by type); hold and drag to preview, release to plant. Tap a planted girl to see her range. Open with two Moonblooms, then Pea Blasters; Lavender in the middle rows scents a whole stretch drowsy; Quiltie next to Pumpkin Guard tanks and heals. Night Lamp pierces four girls, Dandelion bubbles splash, Mimosa slaps close girls away. One-time <b>Winter Melon</b> leaps and squashes the nearest girl, <b>Sleepy Shroom</b> puffs spores that put a group to sleep standing up; clear lanes with <b>Chili</b> (whole row) and <b>Snow Lotus</b> (whole bed). Watch the nightcap girl — her lullaby heals friends, so focus her first; the eye-mask girl resists freezing, the ballet girl suddenly dashes after twirling, and the bear-hug girl is very tanky. From big wave 2 the Pillow-Shield Girl blocks damage with her pillow; from big wave 3 the Sleeptalk Girl talks plant girls drowsy. The <b>season button</b> shows the current season and cycles spring→summer→autumn→winter, changing outfits and bedding together: 🌸 spring light pajamas with white socks on a plaid sheet, 🍉 summer long T-shirts tailored to each girl, bare feet, on a bamboo mat, 🍂 autumn plaid pajamas and slippers on tatami, ❄️ winter thick pajamas, scarves and cotton slippers under a big quilt — clothes, shoes and scarves are fitted to each girl's shoulders, waist and feet, back foot tiptoed, and a shoe may fly off mid-fight. <b>Dream modes</b> switch anytime: 🌙 calm is normal; 🌑 <b>nightmare</b> darkens the sheet with crawling purple mist — girls tremble and run 18% faster but score ×1.5; 💗 <b>sweet dream</b> is warm pink light and floating hearts, only a racing-heart hint — hand-holding in the dream, blushing ears, shy lines, nothing explicit. They slow 12% from shyness and plant girls shoot about a tenth slower. On desktop: <b>1–9, 0, Q, E, R, F, G, T, Y, W</b> pick cards, <b>arrow keys</b> move the preview cell, <b>Enter</b> plants, <b>Esc</b> cancels, <b>Space</b> pauses, <b>X</b> toggles speed, <b>M</b> mutes, <b>C</b> changes season, <b>V</b> changes dream. On phones tap <b>⛶ Landscape</b> in the pause menu (or just turn the phone): one slim card strip on top, the bed fills the screen. Forgot someone's stats? Tap <b>📖 Dex</b> in the pause menu — the game auto-pauses. ⚙️ <b>Settings</b> switches <b>language (简体中文 / English / 日本語）</b>, <b>volume</b>, <b>effects tier</b> and <b>auto-collect</b> (on by default; moonlight flies into the counter by itself) — all remembered. <b>Scared of losing progress?</b> It <b>auto-saves in this browser</b>; tap “▶ Continue” next visit. To move devices or links, use <b>💾 Save</b> in the pause menu for a save code (the autosave only exists in this browser under this link and vanishes if browser data is cleared).",
         confirmTitle: "Start a new game?", confirmNew: "New game, overwrite autosave", confirmCancel: "Cancel",
         confirmSummary: "An autosave exists: <b>{summary}</b>.<br />A new game will overwrite it. Sure? (Your endless record and settings are kept.)",
         settingsTitle: "Settings", settingsSub: "The game auto-pauses here; settings are remembered",
@@ -2357,6 +2373,8 @@
         setNightEventsDesc: "From big wave 2, about a 50% chance once per big wave: plant girls doze off, sleepwalkers change lanes, sleeptalk chorus (mostly trouble), with the occasional meteor moonlight rain or group yawn for a breather. A banner warns you 2s ahead; see the Dex rules. Turn off for a quiet night.",
         setHints: "💬 Hints",
         setHintsDesc: "Off hides every non-critical hint (small banners, range strip, speech bubbles) for the cleanest view; critical warnings — event previews, boss cast interrupts, phase changes — stay as slim edge strips.",
+        setDefeatCg: "🎬 Defeat CG",
+        setDefeatCgDesc: "Off by default. After a big wave, the plant-girl celebration goes straight to card picking; turn this on to also play the 15s sleepy-girl defeat CG after the celebration (skippable). Remembered.",
         setTestMode: "🧪 Test mode",
         setTestModeDesc: "Unlocks all 12 Winter Quilt levels for free level select, with the full roster (winter girls included) inside levels. Stars still save; turning it off restores normal unlock progress. Also switchable on the level map.",
         evPreview: "🌙 Night event",
@@ -2380,6 +2398,7 @@
         modeAnnounceNormal: "🏆 Clear mode: hold {n} big waves to win",
         heartsTitle: "Cottage HP {n}♥",
         phasePill: "🌸 Plant-girl celebration · {s}s · defeat CG next",
+        phasePillNoCg: "🌸 Plant-girl celebration · {s}s · card pick next",
         bannerWaveClear: "Big wave held!", bannerWaveClearEndless: "Big wave held! Cottage +{n}♥",
         bannerVictory: "🏆 Victory!", bannerCelebrate: "Celebration time!",
         bannerNextRound: "Big wave {wave} · Small 1/4",
@@ -2519,7 +2538,7 @@
         speedTitle: "タップで1× / 2×切替（お祝いと敗北CGは通常速度）",
         saveAria: "セーブまたはロード", saveBtnTitle: "進行はこのブラウザに自動保存されます。セーブコードやファイルのバックアップはこちら",
         dexAria: "図鑑を開く", pauseAria: "一時停止または再開", soundAria: "サウンド切替",
-        settingsAria: "設定を開く：言語、音量、エフェクト、自動回収、夜イベント、テストモード",
+        settingsAria: "設定を開く：言語、音量、エフェクト、自動回収、夜イベント、ヒント、敗北CG、テストモード",
         restartAria: "最初から", fsAria: "全画面で横画面プレイ",
         fsTitle: "タップで全画面＋横画面ロック。対応していない場合はスマホを横にしてください",
         seasonLabel: "👗 季節の衣装", dreamLabel: "💭 夢モード",
@@ -2527,6 +2546,7 @@
         canvasAria: "夜更かし小花園のゲーム画面",
         intermissionTitle: "大波を守り切った！",
         intermissionCopy: "先に植え直して、準備ができたら出発。タップ後15秒お祝い、敗北CG、その後カードを選んで次の大波へ。",
+        intermissionCopyNoCg: "先に植え直して、準備ができたら出発。タップ後15秒お祝い、その後カードを選んで次の大波へ。",
         nextWave: "次の波 ▶",
         startTitle: "月明かり防衛戦",
         startFull: "空から落ちる<b>大きな月明かり</b>は<b>自動回収</b>されます（⚙️ 設定でオフ可）。開始時と大波の後は最大<b>8枚</b>のカードを上部スロットに選び（<b>おやすみ枕</b>は専用スロット）、カードを選んでベッドをタップして植えましょう——カードを選ぶとベッドに<b>彼女の範囲がハイライト</b>され、押したままドラッグでプレビュー、離すと植えます。全部で<b>8列</b>、一時停止メニューで<b>四季の衣装と寝具</b>（ござ、畳、大布団）も変えられ、⏩ で<b>2倍速</b>にもできます。<br />デフォルトは<b>🏆 大波5つクリア</b>：5つの大波を守れば勝利。または<b>♾️ 無限モード</b>でずっと守り続け、大波ごとに<b>小屋の体力+3♥</b>（初期の3つを超えて重なります）と<b>植物娘1種類の強化</b>（攻撃力／攻撃頻度／体力、使い切りの娘は<b>復活</b>でもう一度発動）が得られます。モードは一時停止メニューでいつでも切替可能。<br /><b>月明かり姫</b>は月明かりを生み、<b>豆鉄砲姫／双子豆姫／氷豆姫／夜灯姫／たんぽぽ姫</b>が攻撃（たんぽぽの寝言泡は飛散）、<b>ミモザ姫</b>は恥ずかしがって近づく子を払い飛ばし、<b>ラベンダー姫</b>の香りで眠くして減速、<b>お布団姫</b>は隣を回復、<b>かぼちゃ盾姫</b>が壁役、<b>目覚まし芋姫</b>は安い待ち伏せ、<b>大口花姫</b>は抱っこで寝かしつけ、<b>さくらんぼ姫</b>は枕投げで救場。植え間違えたら<b>おやすみ枕</b>で寝かせて半額返金。新顔の<b>抱き枕盾娘</b>（枕がダメージを防ぐ）と<b>寝言娘</b>（寝言で植物少女を眠くする）に注意。植えた植物娘をタップしても範囲が見えます。<br />眠い娘たちは痛がって声を上げ、耳まで赤くなり、顔を覆って涙をこぼし、服も破れて靴まで飛び、耐えられなくなると泣きながら寝に戻ります——本当に怪我はしません。一時停止メニューで<b>夢モード</b>も切替可能：🌑<b>悪夢</b>では速く走るけど寝かしつけ点×1.5、💗<b>甘い夢</b>はドキドキの暗示だけ——夢で手をつなぎ、耳まで赤くなり、小さなハートが漂って、恥ずかしくて遅くなり、植物少女の射撃も少し遅くなります。左の枕の要塞に夢遊病で入られないように！",
@@ -2557,7 +2577,7 @@
         saveGen: "💾 コードを生成してコピー", saveLoad: "▶ 上のコードを読む",
         saveDownload: "⬇ セーブファイルをダウンロード", saveFromFile: "📂 ファイルから読む",
         saveNote: "自動セーブは<b>このブラウザ、このリンク</b>だけにあります：ブラウザデータを消したり、ブラウザやリンクを変えると消えるので、大事な進行はセーブコードでもバックアップを。セーブにはモード、波、月明かり、寝かしつけ点、小屋の体力、ベッド上の植物娘と眠い娘、無限強化、季節の衣装、夢モードが含まれます。言語や音量などの設定と無限最高記録は別に保存され、セーブには付きません。お祝いや敗北CG中にセーブすると「出発待ち」に戻り、「次の波」で再生されます。パソコンではCtrl+Sでもこのパネルが開きます。",
-        tips: "<b>遊び方：</b>デフォルトの<b>🏆 クリアモード</b>は全部で<b>大波5つ</b>、守り切れば勝利。一時停止メニューで<b>♾️ 無限モード</b>に切り替えるとずっと守り続けられ、大波ごとに<b>小屋の体力+3♥</b>（重ね可能、左下の小屋体力に♥×合計表示）と<b>植物娘1種類の強化</b>（攻撃力／攻撃頻度／体力、使い切りの娘は<b>復活</b>でもう一度発動、強化は重なります）が得られ、無限モードの<b>最高大波記録</b>がローカルに残ります。波は<b>小波4つ→大波1つ（出現1.5倍）</b>。大波の後は自動で次が始まらず、植え直してから手動で<b>「次の波」</b>をタップ：最初の<b>15秒</b>は植物少女がハイタッチ、回転、おしゃべりでお祝いし、後の<b>15秒</b>は眠い娘の敗北CGが全画面で7枚ローテーション再生（スキップ可）、その後<b>カードを選んで</b>（最大8枚、枕は専用スロット。無限モードは強化が先）次の小波へ。待ち時間、お祝い、CG中は敵が出ず、⏩ <b>2倍速</b>は戦闘だけを速め、お祝いとCGは通常速度です。カードを選ぶとベッドに<b>マス単位で彼女の範囲がハイライト</b>され（背景のマスとぴったり合い、種類ごとに色分け）、押したままドラッグでプレビュー、離して植えます。植えた植物娘をタップしても範囲が見えます。最初は月明かり姫を2人、次に豆鉄砲姫。ラベンダー姫は中列で香りが一区間を眠くし、お布団姫はかぼちゃ盾姫にくっつけて壁＋回復。夜灯姫の星明かりは4人を貫通し、たんぽぽ姫の寝言泡は飛散し、ミモザ姫は近くの子を払い飛ばします。使い切りの<b>冬瓜姫</b>は跳んで一番近い子を押しつぶし、<b>眠り茸姫</b>は胞子で一群を立ったまま寝かせ、解場は<b>唐辛子姫</b>（1列まるごと）と<b>雪蓮姫</b>（全体凍結）。寝帽の少女は子守歌で仲間を回復するので優先処理。アイマスク少女は凍結に強く、バレエ少女は回転後に突然加速し、熊抱き少女はとても硬い。第2大波から抱き枕盾娘が枕でダメージを防ぎ、第3大波から寝言娘が植物少女を眠くします。一時停止メニューの<b>季節の衣装</b>は現在の季節を表示するボタンで、タップで春→夏→秋→冬と循環し、衣装と寝具が一緒に変わります：🌸春は薄いパジャマに白ソックス、格子シーツ、🍉夏は一人ひとりの体型に合わせた長Tシャツで裸足、ござ、🍂秋は格子パジャマにスリッパ、畳、❄️冬は厚いパジャマにマフラーと綿スリッパ、大布団——服、靴下、マフラーは肩幅、腰、足の位置に合わせて作られ、後ろ足はつま先立ち、戦っているうちに靴が飛ぶことも。<b>夢モード</b>もいつでも切替可能：🌙安らかな夢は通常通り、🌑<b>悪夢</b>はシーツが暗くなり紫の霧が這い、震えながら18%速く走るけど寝かしつけ点×1.5、💗<b>甘い夢</b>は暖かいピンクの光とハートで、ドキドキの暗示だけ——夢で手をつなぎ、耳まで赤くなり、恥ずかしいセリフ、露骨ではありません。恥ずかしくて12%遅くなり、植物少女の射撃も1割ほど遅くなります。パソコンでは数字キー<b>1–9、0、Q、E、R、F、G、T、Y、W</b>でカード選択、<b>矢印キー</b>でプレビューマス移動、<b>Enter</b>で植える、<b>Esc</b>キャンセル、<b>スペース</b>一時停止、<b>X</b>速度切替、<b>M</b>ミュート、<b>C</b>衣装、<b>V</b>夢切替。スマホは一時停止メニューの<b>⛶ 横画面</b>（またはスマホを横に）で、上部にカード列、ベッドが画面いっぱいに広がります。数値を忘れたら一時停止メニューの<b>📖 図鑑</b>で確認、確認中は自動で一時停止。⚙️ <b>設定</b>では<b>言語（简体中文 / English / 日本語）</b>、<b>音量</b>、<b>エフェクト段階</b>、<b>月明かり自動回収</b>（デフォルトオン、月明かりが自分でカウンターに飛びます）を切り替えられ、覚えてくれます。<b>進行が消える心配</b>はありません：<b>このブラウザに自動保存</b>され、次回「▶ 続きから」で続けられます。端末やリンクを変えるときは一時停止メニューの<b>💾 セーブ</b>でセーブコードを作って持ち運んでください（自動セーブはこのブラウザ、このリンクだけにあり、ブラウザデータを消すと消えます）。",
+        tips: "<b>遊び方：</b>デフォルトの<b>🏆 クリアモード</b>は全部で<b>大波5つ</b>、守り切れば勝利。一時停止メニューで<b>♾️ 無限モード</b>に切り替えるとずっと守り続けられ、大波ごとに<b>小屋の体力+3♥</b>（重ね可能、左下の小屋体力に♥×合計表示）と<b>植物娘1種類の強化</b>（攻撃力／攻撃頻度／体力、使い切りの娘は<b>復活</b>でもう一度発動、強化は重なります）が得られ、無限モードの<b>最高大波記録</b>がローカルに残ります。波は<b>小波4つ→大波1つ（出現1.5倍）</b>。大波の後は自動で次が始まらず、植え直してから手動で<b>「次の波」</b>をタップ：最初の<b>15秒</b>は植物少女がハイタッチ、回転、おしゃべりでお祝いし、その後<b>カードを選んで</b>（眠い娘の敗北CGはデフォルトでオフ。⚙️ 設定でオンにすると、お祝いの後に全画面15秒のCGが7枚ローテーション再生され、スキップ可）（最大8枚、枕は専用スロット。無限モードは強化が先）次の小波へ。待ち時間、お祝い、CG中は敵が出ず、⏩ <b>2倍速</b>は戦闘だけを速め、お祝いとCGは通常速度です。カードを選ぶとベッドに<b>マス単位で彼女の範囲がハイライト</b>され（背景のマスとぴったり合い、種類ごとに色分け）、押したままドラッグでプレビュー、離して植えます。植えた植物娘をタップしても範囲が見えます。最初は月明かり姫を2人、次に豆鉄砲姫。ラベンダー姫は中列で香りが一区間を眠くし、お布団姫はかぼちゃ盾姫にくっつけて壁＋回復。夜灯姫の星明かりは4人を貫通し、たんぽぽ姫の寝言泡は飛散し、ミモザ姫は近くの子を払い飛ばします。使い切りの<b>冬瓜姫</b>は跳んで一番近い子を押しつぶし、<b>眠り茸姫</b>は胞子で一群を立ったまま寝かせ、解場は<b>唐辛子姫</b>（1列まるごと）と<b>雪蓮姫</b>（全体凍結）。寝帽の少女は子守歌で仲間を回復するので優先処理。アイマスク少女は凍結に強く、バレエ少女は回転後に突然加速し、熊抱き少女はとても硬い。第2大波から抱き枕盾娘が枕でダメージを防ぎ、第3大波から寝言娘が植物少女を眠くします。一時停止メニューの<b>季節の衣装</b>は現在の季節を表示するボタンで、タップで春→夏→秋→冬と循環し、衣装と寝具が一緒に変わります：🌸春は薄いパジャマに白ソックス、格子シーツ、🍉夏は一人ひとりの体型に合わせた長Tシャツで裸足、ござ、🍂秋は格子パジャマにスリッパ、畳、❄️冬は厚いパジャマにマフラーと綿スリッパ、大布団——服、靴下、マフラーは肩幅、腰、足の位置に合わせて作られ、後ろ足はつま先立ち、戦っているうちに靴が飛ぶことも。<b>夢モード</b>もいつでも切替可能：🌙安らかな夢は通常通り、🌑<b>悪夢</b>はシーツが暗くなり紫の霧が這い、震えながら18%速く走るけど寝かしつけ点×1.5、💗<b>甘い夢</b>は暖かいピンクの光とハートで、ドキドキの暗示だけ——夢で手をつなぎ、耳まで赤くなり、恥ずかしいセリフ、露骨ではありません。恥ずかしくて12%遅くなり、植物少女の射撃も1割ほど遅くなります。パソコンでは数字キー<b>1–9、0、Q、E、R、F、G、T、Y、W</b>でカード選択、<b>矢印キー</b>でプレビューマス移動、<b>Enter</b>で植える、<b>Esc</b>キャンセル、<b>スペース</b>一時停止、<b>X</b>速度切替、<b>M</b>ミュート、<b>C</b>衣装、<b>V</b>夢切替。スマホは一時停止メニューの<b>⛶ 横画面</b>（またはスマホを横に）で、上部にカード列、ベッドが画面いっぱいに広がります。数値を忘れたら一時停止メニューの<b>📖 図鑑</b>で確認、確認中は自動で一時停止。⚙️ <b>設定</b>では<b>言語（简体中文 / English / 日本語）</b>、<b>音量</b>、<b>エフェクト段階</b>、<b>月明かり自動回収</b>（デフォルトオン、月明かりが自分でカウンターに飛びます）を切り替えられ、覚えてくれます。<b>進行が消える心配</b>はありません：<b>このブラウザに自動保存</b>され、次回「▶ 続きから」で続けられます。端末やリンクを変えるときは一時停止メニューの<b>💾 セーブ</b>でセーブコードを作って持ち運んでください（自動セーブはこのブラウザ、このリンクだけにあり、ブラウザデータを消すと消えます）。",
         confirmTitle: "新しいゲームを始めますか？", confirmNew: "新しいゲーム、自動セーブを上書き", confirmCancel: "キャンセル",
         confirmSummary: "自動セーブがあります：<b>{summary}</b>。<br />新しいゲームで上書きされます。よろしいですか？（無限最高記録と設定は消えません）",
         settingsTitle: "設定", settingsSub: "パネルを開くとゲームが自動で一時停止し、設定は覚えられます",
@@ -2575,6 +2595,8 @@
         setNightEventsDesc: "第2大波から、各大波で約50%の確率で1回だけ発生：植物娘の居眠り、夢遊のレーン移動、寝言合唱（主にピンチ）、たまに流星月明かり雨や集団あくびで一息。横断幕で2秒前に予告、詳細は図鑑のルールへ。オフで静かな夜に。",
         setHints: "💬 ヒント",
         setHintsDesc: "オフで非重要ヒント（小バナー・範囲バー・吹き出し）を全部隠して視界すっきり。イベント予告やボスのキャスト中断、フェーズ切替などの重要警告は細いバーで残ります。",
+        setDefeatCg: "🎬 敗北CG",
+        setDefeatCgDesc: "デフォルトでオフ。大波を守り切ると、植物娘のお祝いの後はそのままカード選択へ。オンにするとお祝いの後に15秒の眠い娘・敗北CGが再生されます（スキップ可）。設定は覚えられます。",
         setTestMode: "🧪 テストモード",
         setTestModeDesc: "オンにすると冬の布団12ステージ全解放で自由に選べ、ステージ内は冬キャラ含む全編成が使えます。星は通常通り保存され、オフで通常の解放状況に戻ります。ステージマップでも切り替えできます。",
         evPreview: "🌙 夜イベント",
@@ -2598,6 +2620,7 @@
         modeAnnounceNormal: "🏆 クリアモード：大波{n}つを守れば勝利",
         heartsTitle: "小屋の体力 {n}♥",
         phasePill: "🌸 植物娘のお祝い · {s}s · その後敗北CG",
+        phasePillNoCg: "🌸 植物娘のお祝い · {s}s · その後カード選択",
         bannerWaveClear: "大波を守り切った！", bannerWaveClearEndless: "大波を守り切った！小屋+{n}♥",
         bannerVictory: "🏆 勝利！", bannerCelebrate: "植物娘のお祝いタイム！",
         bannerNextRound: "第{wave}大波 · 小波1/4",
@@ -4059,13 +4082,17 @@
       function isIntermissionPhase() {
         return S.phase === "await" || S.phase === "celebrate" || S.phase === "cg";
       }
+      function refreshIntermissionCopy() {
+        var el = intermissionPanel.querySelector('[data-i18n="intermissionCopy"]');
+        if (el) el.textContent = t(defeatCgOn ? "intermissionCopy" : "intermissionCopyNoCg");
+      }
       function updateIntermissionUi() {
         var showPanel = !!(S.running && !S.over && S.phase === "await" && !S.upgradePending && !pickOpen);
         var showPill = !!(S.running && !S.over && S.phase === "celebrate");
         if (intermissionPanel.hidden === showPanel) intermissionPanel.hidden = !showPanel;
         if (phasePill.hidden === showPill) phasePill.hidden = !showPill;
         if (showPill) {
-          var pillText = tf("phasePill", { s: Math.max(0, Math.ceil(S.phaseT)) });
+          var pillText = tf(defeatCgOn ? "phasePill" : "phasePillNoCg", { s: Math.max(0, Math.ceil(S.phaseT)) });
           if (phasePill.textContent !== pillText) phasePill.textContent = pillText;
         }
         if (S.phase === "cg") {
@@ -4084,7 +4111,7 @@
         if (waveMini && waveMini.textContent !== label) waveMini.textContent = label;
       }
       function preloadDefeatCgs() {
-        if (defeatCgPreloaded) return;
+        if (!defeatCgOn || defeatCgPreloaded) return;
         defeatCgPreloaded = true;
         DEFEAT_CGS.forEach(function (cg) {
           var img = new Image();
@@ -4280,11 +4307,10 @@
         stopMusic(0.45);
         if (!dexOpen && !pauseOpen && !pickOpen) document.body.style.overflow = "";
       }
-      function finishDefeatCg() {
-        if (!S.running || S.over || S.phase !== "cg") return;
-        hideDefeatCg();
-        /* flow: celebration -> CG -> (endless: upgrade) -> pick -> next wave.
-           The wave counter advances in beginNextWave(), after the pick. */
+      /* shared tail once the intermission show is over:
+         (endless: upgrade) -> pick -> next wave. The wave counter
+         advances in beginNextWave(), after the pick. */
+      function afterIntermission() {
         S.phase = "await";
         S.phaseT = 0;
         S.cgIndex = -1;
@@ -4297,6 +4323,22 @@
           openPick("next");
         }
         autosaveNow(true);
+      }
+      function finishDefeatCg() {
+        if (!S.running || S.over || S.phase !== "cg") return;
+        hideDefeatCg();
+        afterIntermission();
+      }
+      /* celebration timer ran out. Defeat CG is opt-in (default off):
+         when off, skip the CG and its sorrow music entirely and go
+         straight to upgrade / card pick; when on, play the CG. */
+      function finishCelebration() {
+        if (!S.running || S.over || S.phase !== "celebrate") return;
+        if (defeatCgOn) { startDefeatCg(); return; }
+        surrenderRemainingGirls();
+        S.peas.length = 0;
+        stopMusic(0.45); /* celebration piece fades, no sorrow track */
+        afterIntermission();
       }
       function syncCgPause() {
         if (S.phase !== "cg" || defeatCg.hidden) return;
@@ -7281,7 +7323,7 @@
           } else if (S.phase === "big") {
             enterAwaitNext();
           } else if (S.phase === "celebrate") {
-            startDefeatCg();
+            finishCelebration();
           } else if (S.phase === "cg") {
             finishDefeatCg();
           }
@@ -10039,6 +10081,30 @@
         }
       });
       refreshHintsBtn();
+      /* ---------- defeat CG switch: opt-in, default off ----------
+         Persisted in settings; old saves without the key stay off.
+         Turning it off mid-CG ends the CG right away; turning it on
+         during the celebration lets the CG play right after. */
+      var defeatCgBtn = document.getElementById("defeatCgBtn");
+      var defeatCgState = document.getElementById("defeatCgState");
+      function refreshDefeatCgBtn() {
+        defeatCgBtn.setAttribute("aria-checked", defeatCgOn ? "true" : "false");
+        defeatCgState.textContent = defeatCgOn ? t("on") : t("off");
+      }
+      defeatCgBtn.addEventListener("click", function () {
+        ensureAudio();
+        defeatCgOn = !defeatCgOn;
+        settings.defeatCg = defeatCgOn;
+        saveSettings();
+        refreshDefeatCgBtn();
+        refreshIntermissionCopy();
+        updateIntermissionUi();
+        blip(defeatCgOn ? 880 : 440, 0.1, "sine", 0.05, defeatCgOn ? 1318 : 330);
+        if (defeatCgOn) preloadDefeatCgs();
+        else if (S.phase === "cg") finishDefeatCg(); /* hide it now, advance flow */
+      });
+      refreshDefeatCgBtn();
+      refreshIntermissionCopy();
       /* ---------- test mode: free level select + full roster ----------
          Persisted in settings, switchable on the level map and in
          settings. While on, all 12 winter levels are enterable and
@@ -10701,8 +10767,12 @@
         nightEventsBtn.title = t("setNightEventsDesc");
         hintsBtn.setAttribute("aria-label", t("setHints"));
         hintsBtn.title = t("setHintsDesc");
+        defeatCgBtn.setAttribute("aria-label", t("setDefeatCg"));
+        defeatCgBtn.title = t("setDefeatCgDesc");
         refreshNightEventsBtn();
         refreshHintsBtn();
+        refreshDefeatCgBtn();
+        refreshIntermissionCopy();
         refreshTestModeUi();
         if (S.night.id && banner.classList.contains("event")) showEventBanner(S.night.id);
         refreshEventUi();
